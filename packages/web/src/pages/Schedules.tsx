@@ -1,0 +1,25 @@
+// Watchtower by marksmanx
+import { useState } from 'react'
+import { ClockCountdown, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
+import { api, can, useApi, when } from '../lib.ts'
+import { Badge, Button, Dialog, Empty, Field, IconButton, Loaded, Page, Switch, cx, toast } from '../ui.tsx'
+
+const DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']] as const
+const words = (d: string[]) => (d.length === 7 ? 'Every day' : DAYS.filter(([k]) => d.includes(k)).map(([, l]) => l).join(', '))
+export function Schedules() {
+  const q = useApi<any[]>('/schedules'), [edit, setEdit] = useState<any>(null), body = (s: any) => ({ timeOfDay: s.time_of_day, days: s.days, warnMinutes: s.warn_minutes, preCommands: s.pre_commands, enabled: !!s.enabled })
+  return <Page title="Restarts" intro="Times are the clock of this PC. If it is asleep at that time, the restart is skipped, not done late." actions={<Button tone="primary" icon={Plus} onClick={() => setEdit({ time_of_day: '06:00', days: DAYS.map(([k]) => k), warn_minutes: [30, 15, 5, 1], pre_commands: [], enabled: 1 })}>New restart</Button>}>
+    <section className="panel overflow-hidden"><Loaded q={q}>{(l) => l.length ? <ul className="divide-y divide-line">{l.map((s) => <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3"><span className={cx('text-2xl font-semibold', !s.enabled && 'text-faint')}>{s.time_of_day}</span><div className="min-w-48 flex-1"><p>{words(s.days)}</p><p className="text-sm text-faint">{s.warn_minutes.length ? `Warns ${s.warn_minutes.join(', ')} min before` : 'No warnings'}{s.pre_commands.length ? `. Runs ${s.pre_commands.length} ${s.pre_commands.length === 1 ? 'command' : 'commands'} first` : ''}</p></div>{!s.enabled ? <Badge>Off</Badge> : s.skip_next ? <Badge tone="warn">Next one skipped</Badge> : s.nextAt && <span className="text-sm text-soft">{when(s.nextAt)}</span>}
+      <div className="flex items-center">{!!s.enabled && <Button small tone="ghost" onClick={() => api('POST', `/schedules/${s.id}/skip`, { skip: !s.skip_next }).then(q.reload)}>{s.skip_next ? 'Do not skip' : 'Skip next'}</Button>}<Button small tone="ghost" onClick={() => api('PUT', `/schedules/${s.id}`, { ...body(s), enabled: !s.enabled }).then(q.reload)}>{s.enabled ? 'Turn off' : 'Turn on'}</Button><IconButton icon={PencilSimple} label="Edit" onClick={() => setEdit(s)} /><IconButton icon={Trash} label="Delete" danger onClick={() => api('DELETE', `/schedules/${s.id}`).then(() => { toast('Deleted.'); void q.reload() })} /></div></li>)}</ul> : <Empty icon={ClockCountdown} title="No restarts planned">A daily restart keeps a busy server fresh. Players see a countdown before it.</Empty>}</Loaded></section>
+    <Dialog open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit restart' : 'New restart'}>{edit && <Form s={edit} close={() => setEdit(null)} save={async (s) => { await (s.id ? api('PUT', `/schedules/${s.id}`, body(s)) : api('POST', '/schedules', body(s))); setEdit(null); void q.reload() }} />}</Dialog>
+  </Page>
+}
+function Form({ s: first, save, close }: { s: any; save: (s: any) => Promise<void>; close: () => void }) {
+  const [s, set] = useState(first), [warn, setWarn] = useState(first.warn_minutes.join(', ')), [cmd, setCmd] = useState(first.pre_commands.join('\n')), mins = warn.split(/[,\s]+/).filter(Boolean).map(Number), wrong = mins.some((n: number) => !Number.isInteger(n) || n < 1 || n > 180)
+  return <div className="space-y-5"><Field label="Time">{(x) => <input {...x} type="time" className="field w-40" value={s.time_of_day} onChange={(e) => set({ ...s, time_of_day: e.target.value })} />}</Field>
+    <fieldset><legend className="pb-2 text-sm font-medium text-soft">Days</legend><div className="flex flex-wrap gap-1.5">{DAYS.map(([k, l]) => { const on = s.days.includes(k); return <button key={k} type="button" aria-pressed={on} onClick={() => set({ ...s, days: on ? s.days.filter((d: string) => d !== k) : [...s.days, k] })} className={cx('h-8 min-w-11 rounded-control px-2.5 text-sm font-medium transition-colors', on ? 'bg-lift text-ink' : 'bg-well text-faint hover:text-ink')}>{l}</button> })}</div></fieldset>
+    <Field label="Warn players before" help="Minutes, separated by commas." error={wrong ? 'Use whole numbers from 1 to 180.' : null}>{(x) => <input {...x} className="field" value={warn} onChange={(e) => setWarn(e.target.value)} />}</Field>
+    {can('console.write') && <Field label="Console commands to run first" help="One per line. They run 5 seconds before the restart.">{(x) => <textarea {...x} className="field min-h-20 font-mono text-sm" value={cmd} onChange={(e) => setCmd(e.target.value)} />}</Field>}
+    <Switch label="On" on={!!s.enabled} onChange={(v) => set({ ...s, enabled: v })} />
+    <div className="foot"><Button tone="ghost" onClick={close}>Cancel</Button><Button tone="primary" disabled={wrong || !s.days.length || !s.time_of_day} onClick={() => save({ ...s, warn_minutes: mins, pre_commands: cmd.split('\n').filter((c: string) => c.trim()) })}>Save</Button></div></div>
+}

@@ -1,0 +1,12 @@
+/* Watchtower by marksmanx */
+/* Obsidian Frosted. Shared by the web panel and the in-game menu. White acts, colour only reports. */
+@theme {
+  --color-canvas: #09090b; --color-surface: #18181c; --color-raised: #ffffff12; --color-lift: #ffffff21; --color-well: #00000059;
+  --color-line: #ffffff14; --color-edge: #ffffff1f; --color-rim: #ffffff33;
+  --color-ink: #fafafa; --color-soft: #b4b4bd; --color-faint: #94949e;
+  --color-accent: #ffffff; --color-accent-hi: #dcdce2; --color-tint: #7fe3f2;
+  --color-ok: #4ade80; --color-warn: #fbbf24; --color-bad: #ff8b97; --color-info: #67d9f5; --color-chat: #c4b0ff; --color-danger: #c9353b; --color-danger-hi: #b32c32;
+  --font-sans: 'Inter Variable', system-ui, sans-serif; --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
+  --radius-panel: 8px; --radius-control: 6px; --radius-chip: 4px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}

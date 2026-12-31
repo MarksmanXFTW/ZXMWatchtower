@@ -1,0 +1,41 @@
+{
+  "name": "watchtower",
+  "private": true,
+  "version": "0.1.0",
+  "author": "marksmanx",
+  "description": "Server management suite for ZexM",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "node packages/daemon/src/main.ts",
+    "build": "npm run build -w @watchtower/web && npm run build -w @watchtower/nui",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.web.json",
+    "test": "node --test --test-force-exit --test-timeout=120000 --test-reporter=spec \"packages/*/test/*.test.ts\"",
+    "test:daemon": "node --test --test-force-exit --test-timeout=120000 --test-reporter=spec \"packages/daemon/test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright": "^1.66.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wasmoon": "^1.16.0"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/MarksmanXFTW/ZXMWatchtower",
+  "overrides": {
+    "glob": "^15.0.20"
+  }
+}

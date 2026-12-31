@@ -1,0 +1,9 @@
+{
+  "name": "@watchtower/protocol",
+  "version": "0.1.0",
+  "author": "marksmanx",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "license": "MIT"
+}

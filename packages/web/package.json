@@ -1,0 +1,17 @@
+{
+  "name": "@watchtower/web",
+  "version": "0.1.0",
+  "author": "marksmanx",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "license": "MIT"
+}

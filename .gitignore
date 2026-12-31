@@ -1,0 +1,10 @@
+node_modules/
+packages/web/dist/
+resource/watchtower/nui/
+release/
+.update/
+data/
+*.log
+*.sqlite*
+.env*
+watchtower-secrets.cfg

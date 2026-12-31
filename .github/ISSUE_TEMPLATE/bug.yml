@@ -1,0 +1,13 @@
+name: Something does not work
+description: Tell what went wrong
+body:
+  - type: markdown
+    attributes: { value: "Do not post passwords, license numbers, `watchtower-secrets.cfg` or anything from the `data` folder." }
+  - type: textarea
+    attributes: { label: What happened, and what did you expect?, description: Write the steps to see it again. }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Report, description: "In the panel: Diagnostics, then Copy report. It has no address, name or password." }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Lines from the console, description: Only the lines about Watchtower., render: text }

@@ -1,0 +1,11 @@
+{
+  "name": "@watchtower/ui",
+  "version": "0.1.0",
+  "author": "marksmanx",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./theme.css": "./src/theme.css"
+  },
+  "license": "MIT"
+}

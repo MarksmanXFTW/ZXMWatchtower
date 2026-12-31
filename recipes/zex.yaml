@@ -1,0 +1,14 @@
+name: ZEX Roleplay
+description: The full ZEX roleplay framework, with characters, jobs, inventory and vehicles. It needs a MariaDB database.
+author: marksmanx
+inputs:
+  - { id: name, label: Server name, required: true }
+  - id: database
+    label: Database connection string
+    help: "From the ZexM panel, such as mysql://user:password@127.0.0.1/database. Leave empty to add it later."
+    secret: true
+steps:
+  - { do: sixm_package }
+  - { do: set, file: server.cfg, name: sv_hostname, value: "{{name}}" }
+  - { do: write, path: sixm-secrets.cfg, text: "set mysql_connection_string \"{{database}}\"\n", unless_empty: database }
+  - { do: insert_before, file: server.cfg, starts_with: "ensure chat", text: "exec sixm-secrets.cfg", unless_empty: database }

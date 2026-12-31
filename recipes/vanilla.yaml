@@ -1,0 +1,42 @@
+name: Vanilla
+description: A clean ZexM server with the chat only. No framework and no database.
+author: marksmanx
+inputs:
+  - { id: name, label: Server name, required: true }
+steps:
+  - { do: sixm_package }
+  - { do: remove, path: "resources/[core]" }
+  - { do: remove, path: "resources/[zex]" }
+  - { do: remove, path: "resources/[options]" }
+  - do: write
+    path: server.cfg
+    text: |
+      # server.cfg: the start of your ZexM server. Restart the server after a change.
+      # The world (people, police, radio, prompts) is set in config.cfg.
+
+      endpoint_add_tcp "127.0.0.1:30120"
+      endpoint_add_udp "127.0.0.1:30120"
+
+      sv_hostname "{{name}}"
+      sets sv_projectDesc ""
+      sets tags ""
+      sv_maxclients 1
+
+      # 1: you are known by your ZexM account, so your character stays yours. Keep it.
+      set 6m_compte_obligatoire 1
+
+      # Whether the server is in the ZexM server list. Keep it on false.
+      set sv_annuaire false
+
+      # Console commands (ensure, stop, exec...) in the F8 console, for the group "owner".
+      # To be in it, put your license in the second line and remove its #.
+      add_ace group.owner command allow
+      #add_principal identifier.license:YOUR_LICENSE group.owner
+
+      # The chat, and the commands typed in it.
+      ensure chat
+
+      # Your scripts go in resources\[local], then one line each:
+      #ensure my_script
+  # Without a framework no script gets a dead player up, so the game does it.
+  - { do: set, file: config.cfg, name: 6m_mort_par_le_serveur, value: "0" }

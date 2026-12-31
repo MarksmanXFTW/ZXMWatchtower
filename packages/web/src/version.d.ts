@@ -1,0 +1,3 @@
+// Watchtower by marksmanx
+/** Filled in by vite.config.ts. */
+declare const __VERSION__: string

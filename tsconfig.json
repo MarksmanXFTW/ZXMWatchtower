@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ESNext", "module": "NodeNext", "moduleResolution": "NodeNext", "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true, "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true, "jsx": "react-jsx", "types": ["node"]
+  },
+  "include": ["packages/protocol/src", "packages/daemon/src", "packages/daemon/test", "packages/nui/test", "tools/*.ts"]
+}

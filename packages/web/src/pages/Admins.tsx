@@ -1,0 +1,44 @@
+// Watchtower by marksmanx
+import { useState, type ReactNode } from 'react'
+import { ArrowsClockwise, Crown, Plus, Trash } from '@phosphor-icons/react'
+import { PERMISSIONS, type Permission } from '@watchtower/protocol'
+import { api, can, getMe, useApi } from '../lib.ts'
+import { Badge, Button, Confirm, CopyButton, Dialog, Field, IconButton, Loaded, Page, cx, toast } from '../ui.tsx'
+
+const PRESETS: [string, Permission[]][] = [['Moderator', ['players.view', 'players.message', 'players.kick', 'players.heal', 'players.freeze', 'players.teleport', 'players.spectate', 'bans.create', 'warns.create', 'notes.write', 'menu.open', 'menu.self', 'logs.view']]]
+PRESETS.push(['Administrator', [...PRESETS[0]![1], 'console.view', 'server.control', 'server.schedule', 'server.announce', 'players.troll', 'players.merge', 'bans.permanent', 'bans.revoke', 'warns.revoke', 'notes.delete_others', 'whitelist.manage', 'resources.control', 'config.view', 'menu.vehicles', 'menu.world', 'logs.discord', 'backups.manage']])
+export function Admins() {
+  const q = useApi<any[]>('/admins'), [edit, setEdit] = useState<any>(null), [del, setDel] = useState<any>(null), me = getMe()
+  return <Page title="Admins" actions={<Button tone="primary" icon={Plus} onClick={() => setEdit({ permissions: [] })}>New admin</Button>}>
+    <section className="panel overflow-hidden"><Loaded q={q}>{(l) => <ul className="divide-y divide-line">{l.map((a) => <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5"><div className="min-w-48 flex-1"><p className="flex items-center gap-2 font-medium">{a.username}{a.isMaster && <Badge icon={Crown}>Master</Badge>}{a.disabled && <Badge tone="bad">Disabled</Badge>}{a.mustChangePassword && <Badge tone="warn">Has not signed in</Badge>}</p><p className="mt-0.5 text-sm text-faint">{a.isMaster ? 'Every permission' : `${a.permissions.length} permissions`}{a.license ? ', in-game menu linked' : ', not linked in game'}</p></div>{(!a.isMaster || a.id === me.id) && (a.id !== me.id || a.isMaster) && <Button small onClick={() => setEdit(a)}>Edit</Button>}{!a.isMaster && a.id !== me.id && <IconButton icon={Trash} label={`Delete ${a.username}`} danger onClick={() => setDel(a)} />}</li>)}</ul>}</Loaded></section>
+    <Dialog wide="xl" open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `Edit ${edit.username}` : 'New admin'}>{edit && <Form a={edit} close={() => setEdit(null)} done={() => { setEdit(null); void q.reload() }} />}</Dialog>
+    <Confirm open={!!del} onClose={() => setDel(null)} title={`Delete ${del?.username}?`} action="Delete" run={() => api('DELETE', `/admins/${del.id}`).then(q.reload)}><p>They are signed out at once. Their past actions stay in the logs, under their name.</p></Confirm>
+  </Page>
+}
+const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(14)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('')
+// Groups in pairs of about one height. The long ones take the whole width.
+const WIDE: Record<string, string> = { Players: 'sm:grid-cols-2 md:grid-cols-3', 'In-game menu': 'sm:grid-cols-2' }, ORDER = ['Console', 'Config', 'Server', 'Bans', 'Players', 'Warnings', 'Notes', 'Whitelist', 'Resources', 'In-game menu', 'Logs', 'System']
+const GROUPS = (() => { const m = new Map<string, [Permission, string][]>(ORDER.map((g) => [g, []])); for (const [k, [g, l]] of Object.entries(PERMISSIONS)) m.set(g, [...(m.get(g) ?? []), [k as Permission, l]]); return [...m] })()
+const same = (a: Set<Permission>, b: Permission[]) => a.size === b.length && b.every((p) => a.has(p))
+const Section = ({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) => <section><div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"><h3 className="font-semibold">{title}</h3>{aside}</div>{children}</section>
+function Form({ a, close, done }: { a: any; close: () => void; done: () => void }) {
+  const [name, setName] = useState(''), [pass, setPass] = useState(a.id ? '' : secret), [lic, setLic] = useState(a.license ?? ''), [dis, setDis] = useState(a.discordId ?? ''), [perms, setPerms] = useState<Set<Permission>>(new Set(a.permissions)), [off, setOff] = useState(!!a.disabled), [own, setOwn] = useState(false)
+  const save = async () => { const base = { license: lic.trim() || null, discordId: dis.trim() || null, ...(a.isMaster ? {} : { permissions: [...perms] }) }; if (a.id) await api('PATCH', `/admins/${a.id}`, { ...base, ...(a.isMaster ? {} : { disabled: off }), ...(pass ? { password: pass } : {}) }); else await api('POST', '/admins', { ...base, username: name, password: pass }); toast(a.id ? 'Saved.' : `${name} can sign in now.`); done() }
+  const preset = own ? undefined : PRESETS.find(([, p]) => same(perms, p.filter(can)))?.[0], pick = (list: Permission[], on: boolean) => { const n = new Set(perms); for (const k of list) if (on) n.add(k); else n.delete(k); setOwn(false); setPerms(n) }
+  const short = pass.length > 0 && pass.length < 10
+  return <div className="space-y-6">
+    <Section title="Account and identity"><div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+      {!a.id && <Field label="Username">{(x) => <input {...x} className="field" value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} />}</Field>}
+      {!a.isMaster && <Field label={a.id ? 'New temporary password' : 'Temporary password'} error={short ? 'At least 10 characters.' : null} help="They choose their own at the next sign-in.">{(x) => <div className="flex items-center gap-1"><input {...x} className="field font-mono" value={pass} autoComplete="off" onChange={(e) => setPass(e.target.value)} placeholder={a.id ? 'Leave empty to keep it' : ''} /><CopyButton text={pass} label="Copy the password" disabled={!pass} /><IconButton icon={ArrowsClockwise} label="Make a new password" onClick={() => setPass(secret())} /></div>}</Field>}
+      <Field label="ZexM license" help="Opens the in-game menu. Copy it from their player page.">{(x) => <input {...x} className="field font-mono" placeholder="license:…" value={lic} onChange={(e) => setLic(e.target.value)} />}</Field>
+      <Field label="Discord user ID" help="For the bot's staff commands.">{(x) => <input {...x} className="field font-mono" inputMode="numeric" value={dis} onChange={(e) => setDis(e.target.value)} />}</Field>
+    </div></Section>
+    {!a.isMaster && <div className="border-t border-line pt-5"><Section title="Role and permissions" aside={<span className="text-sm text-soft" aria-live="polite">{perms.size} of {Object.keys(PERMISSIONS).length} permissions</span>}>
+      <div className="mb-3 flex flex-wrap items-center gap-2"><div role="group" aria-label="Role" className="seg">{PRESETS.map(([l, p]) => <button key={l} type="button" aria-pressed={preset === l} onClick={() => { setOwn(false); setPerms(new Set(p.filter(can))) }}>{l}</button>)}<button type="button" aria-pressed={!preset} onClick={() => setOwn(true)}>Custom</button></div><Button small tone="ghost" disabled={!perms.size} onClick={() => { setOwn(false); setPerms(new Set()) }}>Clear all</Button></div>
+      <div className="grid gap-3 sm:grid-cols-2">{GROUPS.map(([g, l]) => { const mine = l.filter(([k]) => can(k)).map(([k]) => k), n = mine.filter((k) => perms.has(k)).length, all = mine.length > 0 && n === mine.length; return <fieldset key={g} className={cx('min-w-0 rounded-control border border-line bg-raised/40', WIDE[g] && 'sm:col-span-2')}><legend className="sr-only">{g}</legend>
+        <div className="flex h-9 items-center justify-between gap-3 border-b border-line px-3"><span aria-hidden className="font-medium">{g}</span><label className="flex cursor-pointer items-center gap-2 text-sm text-soft hover:text-ink">Select all<input type="checkbox" className="tick" aria-label={`Select all: ${g}`} disabled={!mine.length} ref={(e) => { if (e) e.indeterminate = n > 0 && !all }} checked={all} onChange={() => pick(mine, !all)} /></label></div>
+        <div className={cx('grid gap-x-4 px-3 py-1.5', WIDE[g])}>{l.map(([k, t]) => <label key={k} className={cx('flex items-start gap-2.5 py-1.5', can(k) ? 'cursor-pointer' : 'text-faint')} title={can(k) ? undefined : 'You do not have this permission yourself.'}><input type="checkbox" className="tick mt-0.5" disabled={!can(k)} checked={perms.has(k)} onChange={(e) => pick([k], e.target.checked)} /><span className="leading-snug">{t}</span></label>)}</div></fieldset> })}</div>
+    </Section></div>}
+    {a.id && !a.isMaster && <label className="flex cursor-pointer items-center gap-2.5"><input type="checkbox" className="tick" checked={off} onChange={(e) => setOff(e.target.checked)} />Block this account</label>}
+    <div className="foot"><Button tone="ghost" onClick={close}>Cancel</Button><Button tone="primary" disabled={short || (!a.id && (!name.trim() || !pass))} onClick={save}>{a.id ? 'Save changes' : 'Create admin'}</Button></div></div>
+}
